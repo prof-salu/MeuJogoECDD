@@ -6,8 +6,6 @@ public class Chave : MonoBehaviour
     //Lista de portas que podem ser abertas pela chave
     public List<Porta> portasParaAbrir;
 
-    //TODA COLISÃO PARA SER COMPUTADA AMBOS OS GAMEOBJECTS PRECISAM POSSUIR COLISORES
-    //E PELO MENOS UM DELES UM RIGIDBODY.
 
     //Função da propria Unity que gerencia a colisão de gameobjects com trigger ativo.
     private void OnTriggerEnter2D(Collider2D collision)
