@@ -13,9 +13,14 @@ public class ControladorInimigo : MonoBehaviour
     public float tempoPreparacaoAtaque = 0.7f;
     public Color corAtaque = Color.yellow;
 
+    [Header("Recompensas")]
+    public int ouroDrop = 15; // Quanto de ouro este inimigo dÃ¡
+    public int xpDrop = 40;   // Quanto de XP este inimigo dÃ¡
+    private bool jaMorreu = false; // Trava para nÃ£o dar recompensa duas vezes
+
     //Componentes
     private Rigidbody2D rb;
-    private Transform alvo;//Posição do jogador
+    private Transform alvo;//Posiï¿½ï¿½o do jogador
     private SpriteRenderer render;
     private Color corOriginal;
     private AtributosUnidadeEmTempoReal meusAtributos;
@@ -36,7 +41,7 @@ public class ControladorInimigo : MonoBehaviour
         corOriginal = render.color;
         meusAtributos = GetComponent<AtributosUnidadeEmTempoReal>();
 
-        //Procura pelo jogador no começo da fase
+        //Procura pelo jogador no comeï¿½o da fase
         ControladorPersonagem jogador = FindFirstObjectByType<ControladorPersonagem>();
         if(jogador != null)
         {
@@ -48,6 +53,13 @@ public class ControladorInimigo : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (meusAtributos != null && meusAtributos.vidaAtual <= 0 && !jaMorreu)
+        {
+            jaMorreu = true;
+            ConcederRecompensa();
+            Destroy(gameObject);
+            return; 
+        }
         //Se o jogador nao esta na cena ou se o inimigo ja estiver atacando
         if (alvo == null || estaAtacando == true)
         {
@@ -66,7 +78,7 @@ public class ControladorInimigo : MonoBehaviour
             }
             else
             {
-                //Se não detectou, não faz nada.
+                //Se nï¿½o detectou, nï¿½o faz nada.
                 return;
             }
         }
@@ -90,7 +102,7 @@ public class ControladorInimigo : MonoBehaviour
         yield return new WaitForSeconds(tempoPreparacaoAtaque);
 
         //3. Executa o ataque.
-        //O dano só é aplicado se o jogador estiver no alcance
+        //O dano sï¿½ ï¿½ aplicado se o jogador estiver no alcance
         float distanciaAlvo = Vector2.Distance(transform.position, alvo.position);
         if (distanciaAlvo <= alcanceAtaque && atributosAlvo.vidaAtual > 0)
         {
@@ -135,9 +147,19 @@ public class ControladorInimigo : MonoBehaviour
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, alcanceAtaque);
 
-        //Desenha o range de detecção
+        //Desenha o range de detecï¿½ï¿½o
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, alcanceDeteccao);
     }
-    
+    private void ConcederRecompensa()
+    {
+        if (alvo != null)
+        {
+            ControladorPersonagem jogador = alvo.GetComponent<ControladorPersonagem>();
+            if (jogador != null)
+            {
+                jogador.GanharRecompensa(ouroDrop, xpDrop);
+            }
+        }
+    }
 }

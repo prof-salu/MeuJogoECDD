@@ -4,12 +4,18 @@ using UnityEngine;
 
 public class ControladorPersonagem : MonoBehaviour
 {
+    [Header("Economia e Progress√£o")]
+    public int ouroAtual = 0;
+    public int xpAtual = 0;
+    public int nivelAtual = 1;
+    public int xpParaProximoNivel = 100; // Limite inicial
+
     //Variaveis de movimento
     public float velocidadeMovimento = 5f;
     private Rigidbody2D rb;
     private Vector2 direcaoMovimento;
 
-    //Controle de direÁ„o
+    //Controle de direÔøΩÔøΩo
     private bool olhandoPraDireita = true;
 
     //Componentes
@@ -64,7 +70,7 @@ public class ControladorPersonagem : MonoBehaviour
         //magnitude --> retorna o "tamanho" do vetor.
         animator.SetFloat("Velocidade", direcaoMovimento.magnitude);
 
-        //Apenas atualiza a anmimaÁ„o quando o personagem se mover.
+        //Apenas atualiza a anmimaÔøΩÔøΩo quando o personagem se mover.
         if (direcaoMovimento.magnitude > 0.01f)
         {
             //Enviar os valores para o animator
@@ -91,7 +97,7 @@ public class ControladorPersonagem : MonoBehaviour
 
     private void FixedUpdate()
     {
-        //Apenas calcula a nova posiÁ„o se o personagem n„o esta atacando
+        //Apenas calcula a nova posiÔøΩÔøΩo se o personagem nÔøΩo esta atacando
         if (estaAtacando == false)
         {
             rb.linearVelocity = direcaoMovimento.normalized * velocidadeMovimento;
@@ -103,10 +109,10 @@ public class ControladorPersonagem : MonoBehaviour
         if (direcaoMovimento.x < 0 && olhandoPraDireita == true
             || direcaoMovimento.x > 0 && olhandoPraDireita == false)
         {
-            //Caso a condiÁ„o seja VERDADEIRA, inverte o valor
+            //Caso a condiÔøΩÔøΩo seja VERDADEIRA, inverte o valor
             olhandoPraDireita = !olhandoPraDireita;
 
-            //Captura escala atual do personagem e multiplica -1, invertendo a direÁ„o
+            //Captura escala atual do personagem e multiplica -1, invertendo a direÔøΩÔøΩo
             Vector3 escala = transform.localScale;
             escala.x *= -1;
             transform.localScale = escala;
@@ -144,7 +150,7 @@ public class ControladorPersonagem : MonoBehaviour
         float x = animator.GetFloat("Horizontal");
         float y = animator.GetFloat("Vertical");
 
-        //Definindo a posiÁ„o inicial (quando inicia a cena)
+        //Definindo a posiÔøΩÔøΩo inicial (quando inicia a cena)
         //Mathf.Abs(x) --> valor absoluto [sem sinal]
         if (Mathf.Abs(x) < 0.01f && Mathf.Abs(y) < 0.01f)
         {
@@ -163,10 +169,10 @@ public class ControladorPersonagem : MonoBehaviour
             pontoSelecionado = pontoDeAtaqueBaixo;
         }
 
-        //Adiciona o atraso para criar a flecha (sincronizar com a animaÁ„o)
+        //Adiciona o atraso para criar a flecha (sincronizar com a animaÔøΩÔøΩo)
         yield return new WaitForSeconds(delayFlecha);
 
-        //Verifica a posiÁ„o atual do personagem
+        //Verifica a posiÔøΩÔøΩo atual do personagem
         float angulo = Mathf.Atan2(y, x) * Mathf.Rad2Deg;
         Quaternion rotacaoFlecha = Quaternion.Euler(0, 0, angulo);
 
@@ -181,7 +187,7 @@ public class ControladorPersonagem : MonoBehaviour
         //Calcula o percentual de cura (Type Casting)
         int quantidadeCura = (int)(meusAtributos.vidaMaxima * 0.2f);
 
-        //Chama a funÁ„o de cura
+        //Chama a funÔøΩÔøΩo de cura
         meusAtributos.Curar(quantidadeCura);
 
         Debug.LogWarning("JOGADOR usou CURA e recuperou " + quantidadeCura + " de HP!");
@@ -193,4 +199,39 @@ public class ControladorPersonagem : MonoBehaviour
         Gizmos.color = Color.blue;
         Gizmos.DrawWireSphere(pontoDeAtaque.position, alcanceAtaque);
     }
+    public void GanharRecompensa(int ouro, int xp)
+    {
+        ouroAtual += ouro;
+        xpAtual += xp;
+        Debug.Log("Recebeu " + ouro + " de Ouro e " + xp + " de XP! Ouro total: " + ouroAtual);
+        VerificarLevelUp();
+    }
+
+    // NOVO: L√≥gica de progress√£o
+    private void VerificarLevelUp()
+    {
+        // Se o XP acumulado atingiu ou passou o limite
+        if (xpAtual >= xpParaProximoNivel)
+        {
+            xpAtual -= xpParaProximoNivel; // Desconta o XP gasto para subir de n√≠vel
+            nivelAtual++;
+
+            // CURVA MATEM√ÅTICA: O pr√≥ximo n√≠vel exige 50% a mais de XP (Multiplica por 1.5)
+            xpParaProximoNivel = Mathf.RoundToInt(xpParaProximoNivel * 1.5f);
+
+            // Aumenta os atributos (Acessando o script AtributosUnidadeEmTempoReal)
+            if (meusAtributos != null)
+            {
+                meusAtributos.vidaMaxima += 20; // B√¥nus de vida
+                meusAtributos.dano += 5;        // B√¥nus de dano
+                meusAtributos.Curar(meusAtributos.vidaMaxima); // Recupera toda a vida ao upar
+            }
+
+            Debug.LogWarning("LEVEL UP! N√≠vel: " + nivelAtual + ". Pr√≥ximo n√≠vel requer: " + xpParaProximoNivel + " XP.");
+            
+            // Verifica novamente caso o jogador tenha ganho muito XP e suba 2 n√≠veis de uma vez
+            VerificarLevelUp(); 
+        }
+    }
 }
+
